@@ -1,6 +1,6 @@
 # Release notes
 
-## v1.0.0-beta.2 — not yet published (prerelease)
+## v1.0.0-beta.2 — 2026-12-01 (prerelease)
 
 A prerelease like beta.1: install it by tag (`v1.0.0-beta.2`). Updating a
 beta.1 installation: `sudo piworkerctl update v1.0.0-beta.2`. The update
