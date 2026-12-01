@@ -305,3 +305,20 @@ Not covered here: the draft release's own assets, public downloads, GHCR
 publication, ARM images, Claude Desktop itself, browser setup and editing on
 the Pi, a real LLM provider (connections were exercised through the API only),
 ARMv7 and x86_64 on real devices.
+
+## v1.0.0-beta.2 publication and Pi update — 2026-12-01
+
+`v1.0.0-beta.2` (tag at `42731bd`, the merge of `revival` into `master`) was
+published as a prerelease with its 11 assets; its notes are the CHANGELOG
+section. The `Publish image` workflow succeeded and the registry answers an
+anonymous pull of `ghcr.io/pegasus8/piworker:v1.0.0-beta.2` with images for
+amd64, arm64 and arm/v7. With `v0.1.0-alpha.1` marked as a prerelease,
+`releases/latest` resolves to no release, so `piworkerctl update` without a
+version stops with "Could not resolve a stable release".
+
+The owner updated the Raspberry Pi 4 (ARM64) from beta.1 with
+`sudo piworkerctl update v1.0.0-beta.2` (the real download path): the
+update finished without problems, migrating the database to schema 2.
+
+Still open on the Pi: trusting the CA, editing and deploying a flow in the
+browser, and a reboot, checked and recorded.

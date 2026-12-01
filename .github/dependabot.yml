@@ -17,6 +17,10 @@ updates:
   # Drop this with the Tailwind 4 migration.
   - dependency-name: tailwind-merge
     update-types: ["version-update:semver-major"]
+  # Tailwind CSS 4 is a migration (new configuration and CSS entry point),
+  # not an update. Drop this with that migration, with the rule above.
+  - dependency-name: tailwindcss
+    update-types: ["version-update:semver-major"]
   # vue-tsc does not support TypeScript 7 yet. Drop this when it does.
   - dependency-name: typescript
     update-types: ["version-update:semver-major"]
