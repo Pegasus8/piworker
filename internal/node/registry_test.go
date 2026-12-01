@@ -640,3 +640,46 @@ func TestRegisterRefusesAnOutputNamedLikeTheErrorPort(t *testing.T) {
 	_, ok := reg.Get("clash")
 	assert.False(t, ok)
 }
+
+// ============================================================================
+// Registry ordering
+// ============================================================================
+
+// List and ListByCategory return a stable order, whatever the order of
+// registration: triggers, then processing, then output nodes, each by
+// display name (then type ID), so the editor's palette and GET
+// /api/node-types do not reorder on every start.
+func TestRegistryListIsOrdered(t *testing.T) {
+	infos := []NodeTypeInfo{
+		{Type: "action-b", Name: "Beta action", Category: types.NodeCategoryOutput},
+		{Type: "process-z", Name: "Alpha process", Category: types.NodeCategoryProcessing},
+		{Type: "trigger-y", Name: "Zulu trigger", Category: types.NodeCategoryInput},
+		{Type: "action-a", Name: "alpha action", Category: types.NodeCategoryOutput},
+		{Type: "trigger-x", Name: "Mike trigger", Category: types.NodeCategoryInput},
+		{Type: "process-a2", Name: "Same", Category: types.NodeCategoryProcessing},
+		{Type: "process-a1", Name: "Same", Category: types.NodeCategoryProcessing},
+	}
+	want := []string{"trigger-x", "trigger-y", "process-z", "process-a1", "process-a2", "action-a", "action-b"}
+
+	typesOf := func(list []NodeTypeInfo) []string {
+		out := make([]string, 0, len(list))
+		for _, info := range list {
+			out = append(out, info.Type)
+		}
+		return out
+	}
+
+	// Several registration orders, so map iteration cannot pass by luck.
+	for shift := range infos {
+		registry := NewRegistry()
+		for i := range infos {
+			require.NoError(t, registry.Register(infos[(i+shift)%len(infos)], mockNodeFactory))
+		}
+		for range 5 {
+			assert.Equal(t, want, typesOf(registry.List()))
+		}
+		assert.Equal(t, []string{"trigger-x", "trigger-y"}, typesOf(registry.ListByCategory(types.NodeCategoryInput)))
+		assert.Equal(t, []string{"process-z", "process-a1", "process-a2"}, typesOf(registry.ListByCategory(types.NodeCategoryProcessing)))
+		assert.Equal(t, []string{"action-a", "action-b"}, typesOf(registry.ListByCategory(types.NodeCategoryOutput)))
+	}
+}

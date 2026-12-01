@@ -333,7 +333,7 @@ func (a *Assistant) nodeCatalog() string {
 	a.catalogOnce.Do(func() {
 		infos := a.registry.List()
 		slices.SortFunc(infos, func(x, y node.NodeTypeInfo) int {
-			return cmp.Or(cmp.Compare(categoryRank(x.Category), categoryRank(y.Category)), cmp.Compare(x.Type, y.Type))
+			return cmp.Or(cmp.Compare(node.CategoryOrder(x.Category), node.CategoryOrder(y.Category)), cmp.Compare(x.Type, y.Type))
 		})
 		lines := make([]string, 0, len(infos))
 		for _, info := range infos {
@@ -342,18 +342,6 @@ func (a *Assistant) nodeCatalog() string {
 		a.catalog = strings.Join(lines, "\n")
 	})
 	return a.catalog
-}
-
-func categoryRank(c types.NodeCategory) int {
-	switch c {
-	case types.NodeCategoryInput:
-		return 0
-	case types.NodeCategoryProcessing:
-		return 1
-	case types.NodeCategoryOutput:
-		return 2
-	}
-	return 3
 }
 
 func catalogEntry(info node.NodeTypeInfo) catalogType {

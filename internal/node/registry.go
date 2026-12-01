@@ -1,7 +1,10 @@
 package node
 
 import (
+	"cmp"
 	"fmt"
+	"slices"
+	"strings"
 	"sync"
 
 	"github.com/Pegasus8/piworker/internal/types"
@@ -189,7 +192,10 @@ func (r *Registry) Get(nodeType string) (NodeTypeInfo, bool) {
 	return info, exists
 }
 
-// List returns information about all registered node types.
+// List returns information about all registered node types, in the order of
+// compareNodeTypes: triggers, then processing, then output nodes, each by
+// display name. The order is stable across calls and process starts (the
+// editor's palette shows it as received).
 func (r *Registry) List() []NodeTypeInfo {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
@@ -198,11 +204,13 @@ func (r *Registry) List() []NodeTypeInfo {
 	for _, info := range r.types {
 		result = append(result, info)
 	}
+	slices.SortFunc(result, compareNodeTypes)
 
 	return result
 }
 
-// ListByCategory returns all node types in the specified category.
+// ListByCategory returns all node types in the specified category, in the
+// order of List.
 func (r *Registry) ListByCategory(category types.NodeCategory) []NodeTypeInfo {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
@@ -213,8 +221,34 @@ func (r *Registry) ListByCategory(category types.NodeCategory) []NodeTypeInfo {
 			result = append(result, info)
 		}
 	}
+	slices.SortFunc(result, compareNodeTypes)
 
 	return result
+}
+
+// CategoryOrder ranks the categories as a flow reads: triggers first, then
+// processing, then output nodes; an unknown category goes last.
+func CategoryOrder(c types.NodeCategory) int {
+	switch c {
+	case types.NodeCategoryInput:
+		return 0
+	case types.NodeCategoryProcessing:
+		return 1
+	case types.NodeCategoryOutput:
+		return 2
+	}
+	return 3
+}
+
+// compareNodeTypes orders by category, then display name ignoring case,
+// then name, then type ID (unique), so the order is total.
+func compareNodeTypes(a, b NodeTypeInfo) int {
+	return cmp.Or(
+		cmp.Compare(CategoryOrder(a.Category), CategoryOrder(b.Category)),
+		cmp.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name)),
+		cmp.Compare(a.Name, b.Name),
+		cmp.Compare(a.Type, b.Type),
+	)
 }
 
 // Has checks if a node type is registered.
