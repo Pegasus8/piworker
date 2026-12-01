@@ -20,23 +20,23 @@
     "axios": "^1.21.1",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
-    "lucide-vue-next": "^0.300.0",
-    "marked": "^17.0.6",
+    "lucide-vue-next": "^1.0.0",
+    "marked": "^18.4.0",
     "pinia": "^4.1.0",
     "radix-vue": "^1.9.17",
-    "tailwind-merge": "^2.6.1",
-    "vue": "^3.5.44",
-    "vue-router": "^5.5.3"
+    "tailwind-merge": "^2.6.2",
+    "vue": "^3.5.46",
+    "vue-router": "^5.6.0"
   },
   "devDependencies": {
-    "@playwright/test": "^1.65.1",
+    "@playwright/test": "^1.65.2",
     "@types/node": "^26.6.11",
-    "@vitejs/plugin-vue": "^6.0.11",
+    "@vitejs/plugin-vue": "^6.1.0",
     "autoprefixer": "^10.7.1",
-    "postcss": "^8.5.31",
+    "postcss": "^8.5.34",
     "tailwindcss": "^3.4.19",
     "typescript": "^5.9.3",
-    "vite": "^7.3.7",
+    "vite": "^8.4.0",
     "vue-tsc": "^3.3.13"
   },
   "overrides": {
