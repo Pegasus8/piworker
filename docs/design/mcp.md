@@ -1261,17 +1261,24 @@ grants_json, all_tools, expires_at, last_used_at, revoked_at, created_at)`.
     item of `uniq` (quadratic) checks the evaluation's context, so an
     evaluation stops once its deadline passed instead of running on in the
     background — in every flow, not only in the sandbox. Also in every
-    flow, `repeat`, `concat` and `flatten`, whose result expr's VM charges
-    to its memory budget (10⁶ items or bytes per evaluation) only after
-    they built it, are checked against that budget before they run
-    (`flatten` counting the nested arrays it opens too): copies of one
-    large array allocated gigabytes past any deadline. In a sandbox string
-    `+`, `repeat`, `join`, `replace`, `toJSON`, `string`, `toBase64`,
-    `concat` and `flatten` size their result before it exists and charge
-    the sandbox; `upper`, `lower`, `split`, `splitAfter`, `fromBase64`,
-    `fromJSON`, `keys`, `values`, `toPairs` and `uniq`, whose result is at
-    most a few times their input, charge it once it exists; every result
-    is capped at 1 MiB. Templates stop expanding at the sandbox's limits.
+    flow, string `+` and the guarded builtins spend a memory budget the
+    size of expr's own (10⁶ items or bytes per evaluation) as expr's VM
+    spends it for its operations (since expr 1.18: the growth of strings
+    `+` and the string builtins make, the items of the arrays and maps
+    they build): the builtins that check the budget left before they
+    allocate (`repeat`, `join`, `replace`) are given what the guard has
+    left, and `concat` and `flatten`, which expr charges only after they
+    built their result, are checked against it before they run (`flatten`
+    counting the nested arrays it opens too): copies of one large array
+    allocated gigabytes past any deadline. The VM's budget, which a
+    function cannot see, still counts the rest of the evaluation. In a
+    sandbox string `+`, `repeat`, `join`, `replace`, `toJSON`, `string`,
+    `toBase64`, `concat` and `flatten` size their result before it exists
+    and charge the sandbox; `upper`, `lower`, `split`, `splitAfter`,
+    `fromBase64`, `fromJSON`, `keys`, `values`, `toPairs`, `merge` and
+    `uniq`, whose result is at most a few times their input, charge it
+    once it exists; every result is capped at 1 MiB. Templates stop
+    expanding at the sandbox's limits.
   - The result (`flow.DryRunResult`: `issues`, `trace`, `wouldExecute`,
     `missingSecrets`, `truncated`, `timedOut`, `capped`) lists the Lint
     issues and, in execution order, the trace (`nodeId`, `type`,

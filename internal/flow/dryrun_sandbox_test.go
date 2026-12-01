@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 	"runtime"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -18,8 +19,10 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// runawayExpr never ends in practice: 3000³ predicate calls.
-const runawayExpr = `count(payload, count(payload, count(payload, true) > 0) > 0)`
+// runawayExpr never ends in practice: 3000³ predicate calls. It must stay a
+// form expr's optimizer cannot shorten: since expr 1.18 "count(…) > 0" is
+// rewritten to any(…), which stops at the first match.
+const runawayExpr = `sum(payload, sum(payload, sum(payload, #)))`
 
 func runawayPayload() []any {
 	out := make([]any, 3000)
@@ -108,7 +111,9 @@ func TestDryRunBoundsExpressionData(t *testing.T) {
 	require.NoError(t, err)
 	step, ok := stepOf(res, "grow")
 	require.True(t, ok)
-	assert.Contains(t, step.Error, node.ErrSandboxLimit.Error())
+	// expr's own memory budget, which the guard keeps, may stop it first.
+	assert.True(t, strings.Contains(step.Error, node.ErrSandboxLimit.Error()) ||
+		strings.Contains(step.Error, "memory budget exceeded"), step.Error)
 	assert.Less(t, after.TotalAlloc-before.TotalAlloc, uint64(256<<20))
 }
 

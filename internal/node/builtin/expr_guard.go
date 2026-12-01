@@ -28,14 +28,19 @@ import (
 //     replace, toJSON, string, toBase64) and the array-building ones
 //     (concat, flatten) size their result before it exists, and the ones
 //     whose result is at most a few times their input (upper, lower,
-//     split, splitAfter, fromBase64, fromJSON, keys, values, toPairs, uniq)
-//     charge it once it exists, to the sandbox (per-value cap and budget),
-//     so an expression cannot build gigabytes of data; outside one they
+//     split, splitAfter, fromBase64, fromJSON, keys, values, toPairs,
+//     merge, uniq) charge it once it exists, to the sandbox (per-value cap
+//     and budget), so an expression cannot build gigabytes of data; outside
+//     one they
 //     compute what the builtins compute;
-//   - in every flow, the builtins the VM charges to its memory budget only
-//     after they built their result (repeat, concat, flatten) are checked
-//     against that budget before they run, and uniq, which is quadratic,
-//     checks the evaluation's context as it goes.
+//   - in every flow, "+" on strings and the guarded builtins spend expr's
+//     memory budget (conf.DefaultMemoryBudget) as the VM spends it for its
+//     own: the guard passes them the budget left (expr 1.18 "Safe"
+//     builtins check it before allocating), spends what they report and the
+//     growth of the strings the "Fast" ones return, and checks the
+//     builtins that do not check it themselves (concat, flatten) before
+//     they run; uniq, which is quadratic, checks the evaluation's context
+//     as it goes.
 //
 // The guard of one evaluation is the env value exprGuardName; compileExpr
 // rewrites the program to pass it to these functions.
@@ -50,9 +55,9 @@ type exprGuard struct {
 	done <-chan struct{} // the evaluation's context
 	ctx  context.Context
 	sb   *node.Sandbox // nil outside a sandbox
-	// vmMemory emulates the VM's memory budget for the builtins it charges
-	// to it (repeat, concat, flatten): the VM charges only its own
-	// builtins, after they ran, and the guarded ones replace them.
+	// vmMemory emulates the VM's memory budget for what the guard does in
+	// its place ("+" on strings, the guarded builtins): the VM charges only
+	// its own operations, and the guarded ones replace them.
 	vmMemory uint
 }
 
@@ -134,6 +139,11 @@ func guardedAdd(params ...any) (any, error) {
 	a, b := params[1], params[2]
 	if sa, ok := a.(string); ok {
 		if sb, ok := b.(string); ok {
+			// What the VM spends for it (expr 1.18): the larger string
+			// grows by the smaller.
+			if err := g.spendVM(int64(min(len(sa), len(sb)))); err != nil {
+				return nil, err
+			}
 			if err := g.charge(int64(len(sa)) + int64(len(sb))); err != nil {
 				return nil, err
 			}
@@ -148,7 +158,7 @@ func guardedAdd(params ...any) (any, error) {
 // builtin.
 var guardedBuiltins = map[string]func(params ...any) (any, error){
 	// Strings that may be far larger than their arguments.
-	"repeat":   guardBuiltin("repeat", builtinGuard{size: repeatSize, vmUnits: repeatSize}),
+	"repeat":   guardBuiltin("repeat", builtinGuard{size: repeatSize}),
 	"join":     guardBuiltin("join", builtinGuard{size: joinSize}),
 	"replace":  guardBuiltin("replace", builtinGuard{size: replaceSize}),
 	"toJSON":   guardBuiltin("toJSON", builtinGuard{size: indentedJSONSize}),
@@ -169,6 +179,7 @@ var guardedBuiltins = map[string]func(params ...any) (any, error){
 	"keys":       guardBuiltin("keys", builtinGuard{}),
 	"values":     guardBuiltin("values", builtinGuard{}),
 	"toPairs":    guardBuiltin("toPairs", builtinGuard{}),
+	"merge":      guardBuiltin("merge", builtinGuard{}),
 	"uniq":       guardedUniq,
 }
 
@@ -183,10 +194,10 @@ type builtinGuard struct {
 	// charged; nil: the result is charged once it exists (a builtin whose
 	// result is at most a few times the size of its input).
 	size sizeFunc
-	// vmUnits is what the VM would charge its memory budget for the
-	// result, checked before the builtin runs, in every flow: the VM
-	// charges its own builtin only after it built the result (and the
-	// guarded one not at all).
+	// vmUnits is what the builtin will report to the VM's memory budget
+	// for its result, checked against the budget left before it runs, in
+	// every flow: for the builtins that report it only after they built
+	// the result (those that check the budget they are given need none).
 	vmUnits sizeFunc
 }
 
@@ -206,14 +217,29 @@ func guardArgs(params []any) (*exprGuard, []any, error) {
 	return g, params[1:], nil
 }
 
+// errMemoryBudget is the VM's own error for a spent memory budget.
+var errMemoryBudget = errors.New("memory budget exceeded")
+
 // spendVM spends n units of the emulated VM memory budget, failing as the
 // VM does once it is spent (which ends the evaluation).
 func (g *exprGuard) spendVM(n int64) error {
+	if n < 0 {
+		n = 0
+	}
 	if n >= int64(conf.DefaultMemoryBudget) || g.vmMemory+uint(n) >= conf.DefaultMemoryBudget {
-		return errors.New("memory budget exceeded")
+		return errMemoryBudget
 	}
 	g.vmMemory += uint(n)
 	return nil
+}
+
+// vmBudgetLeft is the emulated VM memory budget left: what the VM passes
+// a "Safe" builtin, which refuses to allocate more.
+func (g *exprGuard) vmBudgetLeft() uint {
+	if g.vmMemory >= conf.DefaultMemoryBudget {
+		return 0
+	}
+	return conf.DefaultMemoryBudget - g.vmMemory
 }
 
 // chargeResult bounds a builtin's result once it exists, in a sandbox:
@@ -238,10 +264,8 @@ func guardBuiltin(name string, bound builtinGuard) func(params ...any) (any, err
 			return nil, err
 		}
 		if bound.vmUnits != nil {
-			if n, ok := bound.vmUnits(args, int64(conf.DefaultMemoryBudget)); ok {
-				if err := g.spendVM(n); err != nil {
-					return nil, err
-				}
+			if n, ok := bound.vmUnits(args, int64(conf.DefaultMemoryBudget)); ok && g.vmMemory+uint(max(n, 0)) >= conf.DefaultMemoryBudget {
+				return nil, errMemoryBudget
 			}
 		}
 		if g.sb != nil && bound.size != nil {
@@ -251,7 +275,7 @@ func guardBuiltin(name string, bound builtinGuard) func(params ...any) (any, err
 				}
 			}
 		}
-		out, err := callBuiltin(fn, args)
+		out, err := g.callBuiltin(fn, args)
 		if err != nil {
 			return nil, err
 		}
@@ -270,11 +294,11 @@ func guardedUniq(params ...any) (any, error) {
 		return nil, err
 	}
 	if len(args) != 1 {
-		return callBuiltin(builtin.Builtins[builtin.Index["uniq"]], args) // its error
+		return g.callBuiltin(builtin.Builtins[builtin.Index["uniq"]], args) // its error
 	}
 	v, ok := arrayArg(args[0])
 	if !ok {
-		return callBuiltin(builtin.Builtins[builtin.Index["uniq"]], args) // its error
+		return g.callBuiltin(builtin.Builtins[builtin.Index["uniq"]], args) // its error
 	}
 	ret := []any{}
 	for i := 0; i < v.Len(); i++ {
@@ -299,21 +323,52 @@ func guardedUniq(params ...any) (any, error) {
 	return ret, nil
 }
 
-// callBuiltin runs an expr builtin the way the VM would.
-func callBuiltin(fn *builtin.Function, args []any) (any, error) {
+// callBuiltin runs an expr builtin the way the VM would, spending the
+// emulated memory budget as the VM spends its own: a "Safe" builtin gets
+// the budget left (it refuses to allocate past it) and its report is
+// spent; a string a "Fast" one returns spends its growth.
+func (g *exprGuard) callBuiltin(fn *builtin.Function, args []any) (any, error) {
 	switch {
 	case fn.Fast != nil:
 		if len(args) != 1 {
 			return nil, fmt.Errorf("invalid number of arguments for %s (expected 1, got %d)", fn.Name, len(args))
 		}
-		return fn.Fast(args[0]), nil
+		out := fn.Fast(args[0])
+		if s, ok := out.(string); ok {
+			if err := g.spendVM(stringGrowth(len(s), args[0])); err != nil {
+				return nil, err
+			}
+		}
+		return out, nil
 	case fn.Func != nil:
 		return fn.Func(args...)
 	case fn.Safe != nil:
-		out, _, err := fn.Safe(args...)
-		return out, err
+		out, mem, err := fn.Safe(g.vmBudgetLeft(), args...)
+		if err != nil {
+			return nil, err
+		}
+		if err := g.spendVM(int64(min(mem, conf.DefaultMemoryBudget))); err != nil {
+			return nil, err
+		}
+		return out, nil
 	}
 	return nil, fmt.Errorf("builtin %s cannot be called", fn.Name)
+}
+
+// stringGrowth is what the VM spends for a string of n bytes a builtin
+// made from in (expr's internal budget.StringGrowth): the bytes past a
+// string input, nothing for a scalar, all of it for anything else.
+func stringGrowth(n int, in any) int64 {
+	switch v := in.(type) {
+	case string:
+		return int64(max(n-len(v), 0))
+	case nil, bool,
+		int, int8, int16, int32, int64,
+		uint, uint8, uint16, uint32, uint64,
+		float32, float64:
+		return 0
+	}
+	return int64(n)
 }
 
 // mulSize is a*b, or limit+1 when it would be over limit (or overflow).
