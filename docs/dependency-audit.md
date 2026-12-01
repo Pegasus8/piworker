@@ -1,3 +1,27 @@
+# Dependency refresh — 2026-12-01
+
+Patch and minor updates after `v1.0.0-beta.2`: Go `filippo.io/age` 1.4.0,
+`anthropic-sdk-go/v2` 2.17.0, `zerolog` 1.35.1, `mvdan.cc/sh/v3` 3.15.0;
+editor vue 3.5.46, vue-router 5.6.0, tailwind-merge 2.6.2, vite 7.3.8,
+@vitejs/plugin-vue 6.1.0, postcss 8.5.34, @playwright/test 1.65.2.
+
+- `govulncheck` v1.10.0 `-mode=binary` on the CGO binary of `master`
+  (`3956f3a`) reported two findings published since the beta.2 check:
+  [GO-2026-6278](https://pkg.go.dev/vuln/GO-2026-6278), **reachable**:
+  `github.com/gorilla/websocket` 1.5.3 makes the client's frame mask key
+  with a weak PRNG; paho's MQTT client uses it for `ws://`/`wss://` brokers.
+  The impact is low (masking guards intermediaries against cache poisoning,
+  not confidentiality), and no tagged release has the fix: the module is
+  pinned to the fixing commit, `v1.5.4-0.20240701034025-d67f41855da4`, as
+  govulncheck advises. Move back to a tag when one is released.
+  [GO-2026-6975](https://pkg.go.dev/vuln/GO-2026-6975), not reachable:
+  `go.opentelemetry.io/otel` 1.33.0 (through the Anthropic SDK) is raised to
+  1.47.0. After both: **no vulnerabilities found**.
+- `bun audit`: **no vulnerabilities** (258 packages). The picomatch ≤4.0.7
+  advisory recorded on 2026-11-18 no longer appears.
+- `go test -race ./...`, 350 frontend unit tests, `vue-tsc`, the production
+  build and 72 Playwright tests pass; the embedded UI is rebuilt.
+
 # Release candidate check — 2026-11-18 (v1.0.0-beta.2)
 
 On `a423579` (Go 1.27.4, Bun 1.4.4):

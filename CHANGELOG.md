@@ -1,5 +1,21 @@
 # Release notes
 
+## Unreleased
+
+### Security
+
+- The MQTT client's WebSocket transport (`ws://`/`wss://` brokers) masks
+  its frames with a cryptographically secure key: `gorilla/websocket` is
+  pinned to the commit that fixes GO-2026-6278 (no release has it yet).
+  `go.opentelemetry.io/otel`, linked through the Anthropic SDK, is raised
+  past GO-2026-6975.
+
+### Changed
+
+- Dependency updates: Go `filippo.io/age` 1.4.0, `anthropic-sdk-go` 2.17.0,
+  `zerolog` 1.35.1, `mvdan.cc/sh/v3` 3.15.0; editor vue 3.5.46, vue-router
+  5.6.0, Vite 7.3.8 and others ([audit](docs/dependency-audit.md)).
+
 ## v1.0.0-beta.2 — 2026-12-01 (prerelease)
 
 A prerelease like beta.1: install it by tag (`v1.0.0-beta.2`). Updating a
