@@ -67,7 +67,11 @@ candidate, publication and repository housekeeping. In order:
   Still open: the draft's assets, ARM images under emulation, and the Pi
   (update from beta.1, browser setup and editing). beta.2 was published
   on 2026-12-01 with these open; they now run against the published
-  release's assets and image.
+  release's assets and image. 2026-12-01: the owner updated the Pi from
+  beta.1 with `sudo piworkerctl update v1.0.0-beta.2` without problems, and
+  `ghcr.io/pegasus8/piworker:v1.0.0-beta.2` is pullable anonymously for
+  amd64, arm64 and arm/v7
+  ([report](release-validation.md#v100-beta2-publication-and-pi-update--2026-12-01)).
 - [x] Hardware nodes (GPIO Edge/Write, I2C Read, DS18B20) have no recorded run
   on a real Pi: they ship marked **experimental** (decided 2026-11-11) in the
   editor's node list and documentation card, the node reference, the README,
