@@ -12,6 +12,18 @@ updates:
     interval: monthly
     time: "08:00"
   open-pull-requests-limit: 10
+  ignore:
+  # tailwind-merge 3 targets Tailwind CSS 4; the editor is on Tailwind 3.
+  # Drop this with the Tailwind 4 migration.
+  - dependency-name: tailwind-merge
+    update-types: ["version-update:semver-major"]
+  # vue-tsc does not support TypeScript 7 yet. Drop this when it does.
+  - dependency-name: typescript
+    update-types: ["version-update:semver-major"]
+  # vue-tsc 3.3.14 regressed template type checking (vuejs/language-tools
+  # #6352, #6364): it reports false errors in views/BackupsView.vue.
+  - dependency-name: vue-tsc
+    versions: ["3.3.14"]
 - package-ecosystem: github-actions
   directory: "/"
   schedule:
