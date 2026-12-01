@@ -7,7 +7,7 @@ require (
 	github.com/BurntSushi/toml v1.6.0
 	github.com/anthropics/anthropic-sdk-go/v2 v2.17.0
 	github.com/eclipse/paho.mqtt.golang v1.5.2
-	github.com/expr-lang/expr v1.17.7
+	github.com/expr-lang/expr v1.18.1
 	github.com/go-sql-driver/mysql v1.11.0
 	github.com/google/jsonschema-go v0.4.3
 	github.com/google/uuid v1.6.0
