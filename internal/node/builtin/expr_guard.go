@@ -31,8 +31,7 @@ import (
 //     split, splitAfter, fromBase64, fromJSON, keys, values, toPairs,
 //     merge, uniq) charge it once it exists, to the sandbox (per-value cap
 //     and budget), so an expression cannot build gigabytes of data; outside
-//     one they
-//     compute what the builtins compute;
+//     one they compute what the builtins compute;
 //   - in every flow, "+" on strings and the guarded builtins spend expr's
 //     memory budget (conf.DefaultMemoryBudget) as the VM spends it for its
 //     own: the guard passes them the budget left (expr 1.18 "Safe"
