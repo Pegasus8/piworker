@@ -52,7 +52,9 @@ candidate, publication and repository housekeeping. In order:
   prepared the same day but never tagged; decided 2026-11-18: it is the
   next prerelease and carries everything since beta.1 (LLM nodes, error
   port, numbered schema migrations), tagged from `master` after
-  `revival` merges.
+  `revival` merges. `v1.0.0-beta.2` was published on 2026-12-01. The
+  GitHub notes of both betas are their CHANGELOG sections (the generated
+  ones compared against the 2020 release).
 - [ ] Run every unchecked item under [Candidate validation](#candidate-validation)
   against the tagged commit: archives and checksums, the six bridge binaries,
   `scripts/smoke_container.py`, the agent authoring smoke test, browser setup
@@ -63,7 +65,9 @@ candidate, publication and repository housekeeping. In order:
   checks passed, plus an update from the published beta.1's data
   ([report](release-validation.md#v100-beta2-candidate-validation--2026-11-18)).
   Still open: the draft's assets, ARM images under emulation, and the Pi
-  (update from beta.1, browser setup and editing).
+  (update from beta.1, browser setup and editing). beta.2 was published
+  on 2026-12-01 with these open; they now run against the published
+  release's assets and image.
 - [x] Hardware nodes (GPIO Edge/Write, I2C Read, DS18B20) have no recorded run
   on a real Pi: they ship marked **experimental** (decided 2026-11-11) in the
   editor's node list and documentation card, the node reference, the README,
