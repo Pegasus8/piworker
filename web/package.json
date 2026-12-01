@@ -30,7 +30,7 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",
-    "@types/node": "^20.19.43",
+    "@types/node": "^26.6.11",
     "@vitejs/plugin-vue": "^6.0.11",
     "autoprefixer": "^10.7.1",
     "postcss": "^8.5.31",
