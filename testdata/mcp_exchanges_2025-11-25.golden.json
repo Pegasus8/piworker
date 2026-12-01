@@ -1488,7 +1488,7 @@
     "response": {
       "error": {
         "code": -32602,
-        "message": "the argument \"flowId\" is required"
+        "message": "invalid params: missing required argument \"flowId\" for prompt \"diagnose_flow\""
       },
       "id": 17,
       "jsonrpc": "2.0"
