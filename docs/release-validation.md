@@ -322,3 +322,19 @@ update finished without problems, migrating the database to schema 2.
 
 Still open on the Pi: trusting the CA, editing and deploying a flow in the
 browser, and a reboot, checked and recorded.
+
+## v1.0.0-beta.2 published artifacts — 2026-12-02
+
+Against the assets and image of the published `v1.0.0-beta.2`, downloaded
+anonymously (Linux x86_64 cloud container):
+
+| Check | Result |
+|-------|--------|
+| `SHA256SUMS` | All 10 entries verify (3 archives, `piworkerctl`, 6 bridges). |
+| Archives | Each holds exactly `piworker-linux-<arch>` and `piworkerctl`; the binaries are ELF x86-64, aarch64 and ARM EABI5; every archive's `piworkerctl` is identical to the standalone asset (and refuses older releases). The amd64 binary prints `PiWorker v1.0.0-beta.2`. |
+| Bridges | Mach-O x86_64/arm64, ELF x86-64/aarch64/ARM, PE32+ x86-64, each embedding `v1.0.0-beta.2`; `piworker-mcp-linux-amd64 --version` prints it. |
+| Agent authoring smoke test (published amd64 binary and bridge, HTTPS) | All 6 steps and the bridge guards (wrong CA fingerprint, token file readable by others) pass. |
+| `ghcr.io/pegasus8/piworker:v1.0.0-beta.2` | Pulled without credentials (`crane`, linux/amd64) and run through `scripts/smoke_container.py`: HTTPS with the CA from the data volume, plain-HTTP health and CA download, embedded UI, login, volume/session/account persistence after recreation. The index also lists arm64 and arm/v7. |
+
+Still open: browser setup and editing on the Pi and a reboot there; ARM
+images were not run (no emulation here).

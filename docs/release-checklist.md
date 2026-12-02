@@ -72,6 +72,11 @@ candidate, publication and repository housekeeping. In order:
   `ghcr.io/pegasus8/piworker:v1.0.0-beta.2` is pullable anonymously for
   amd64, arm64 and arm/v7
   ([report](release-validation.md#v100-beta2-publication-and-pi-update--2026-12-01)).
+  2026-12-02: the published assets (checksums, archive members, the six
+  bridges), the agent authoring smoke test with the published binaries and
+  `smoke_container.py` against the published image passed
+  ([report](release-validation.md#v100-beta2-published-artifacts--2026-12-02)).
+  Only the Pi's browser setup and editing remain.
 - [x] Hardware nodes (GPIO Edge/Write, I2C Read, DS18B20) have no recorded run
   on a real Pi: they ship marked **experimental** (decided 2026-11-11) in the
   editor's node list and documentation card, the node reference, the README,
@@ -89,10 +94,11 @@ candidate, publication and repository housekeeping. In order:
 
 **Blocking the announcement**
 
-- [ ] Nothing a new user can follow works until a release exists: the only
-  published release is `v0.1.0-alpha.1` (2020), so
-  `releases/latest/download/piworkerctl` and the `ghcr.io` image in the README
-  and the user guide do not resolve to the revival yet.
+- [x] Nothing a new user can follow worked until a release existed. Since
+  2026-12-01 the by-tag commands of the README and the user guide resolve
+  to `v1.0.0-beta.2` and its image; `releases/latest` and the image's
+  `latest` tag stay unresolved until the first stable release (the 2020
+  alpha is marked as a prerelease).
 - [x] PR #288 (`revival` → `master`) merged on 2026-11-18 with a merge
   commit (`42731bd`), tagged `v1.0.0-beta.2`. The 30 Dependabot pull
   requests against the removed `webui/frontend` and old Go modules
@@ -113,9 +119,9 @@ candidate, publication and repository housekeeping. In order:
   to the working directory).
 - [x] [`SECURITY.md`](../SECURITY.md) asks for reports through GitHub's
   private vulnerability reporting.
-- [ ] Enable **Private vulnerability reporting** in the repository settings
+- [x] Enable **Private vulnerability reporting** in the repository settings
   (Settings → Advanced Security); without it the link in `SECURITY.md` does
-  not accept reports.
+  not accept reports. Enabled (checked 2026-12-01).
 - [x] `make fmt-check`, `make fmt` and the pre-commit hook use the `gofmt` of
   the Go version in `go.mod` instead of the first one on `PATH`.
 
@@ -194,10 +200,13 @@ audience before choosing stable status.
   (2026-11-14: Go, x/net, follow-redirects and the Alpine image updated). The
   [dependency audit](dependency-audit.md) is a dated snapshot, not an ongoing gate;
   native SQLite and container OS scanning were outside its scope.
-- [ ] Inspect all three archives: `piworker-linux-<arch>` and `piworkerctl` must
-  be present (passed on a local build of the candidate; repeat on the draft). Verify their entries in `SHA256SUMS`, and the standalone manager entry.
-- [ ] Check the six bridge binaries in the draft (local build and the stdio
-  checks against the candidate passed on 2026-11-14; repeat on the draft), `piworker-mcp-linux-amd64`,
+- [x] Inspect all three archives: `piworker-linux-<arch>` and `piworkerctl` must
+  be present (passed on a local build of the candidate; 2026-12-02 on the
+  published beta.2 assets). Verify their entries in `SHA256SUMS`, and the standalone manager entry.
+- [x] Check the six bridge binaries in the draft (local build and the stdio
+  checks against the candidate passed on 2026-11-14; 2026-12-02 on the
+  published beta.2 assets, run against the published server; Claude Desktop
+  itself not used), `piworker-mcp-linux-amd64`,
   `-linux-arm64`, `-linux-armv7`, `-darwin-amd64`, `-darwin-arm64` and
   `-windows-amd64.exe`, against their `SHA256SUMS` entries; `--version` must print
   the tag. Run one against the candidate (`--url https://…:8443/mcp --token-file …
@@ -215,7 +224,9 @@ audience before choosing stable status.
 - [x] Run `scripts/smoke_container.py` against the candidate image (2026-11-14:
   amd64, arm64 and arm/v7, the last two emulated): HTTPS on 8443
   verified with the CA from the data volume, plain-HTTP health and CA download on 8080.
-- [ ] Test anonymous container pull, first setup and persistent data after recreation.
+- [x] Test anonymous container pull, first setup and persistent data after recreation
+  (2026-12-02: `v1.0.0-beta.2` pulled without credentials, amd64 through
+  `smoke_container.py`; arm64 and arm/v7 manifests present).
   Published-image checks happen after publication; do not announce image availability
   until the image workflow succeeds.
 
