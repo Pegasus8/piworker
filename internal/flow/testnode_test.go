@@ -176,7 +176,9 @@ func TestTestNodeBoundsExpressionWork(t *testing.T) {
 		res, err := flow.TestNode(context.Background(), node.DefaultRegistry, "process-transform",
 			map[string]any{"expression": src}, nil)
 		require.NoError(t, err, src)
-		assert.Contains(t, res.Error, node.ErrSandboxLimit.Error(), src)
+		// expr's own memory budget, which the guard keeps, may stop it first.
+		assert.True(t, strings.Contains(res.Error, node.ErrSandboxLimit.Error()) ||
+			strings.Contains(res.Error, "memory budget exceeded"), "%s: %s", src, res.Error)
 		assert.False(t, res.TimedOut, src)
 		assert.Less(t, time.Since(start), 2*time.Second, src)
 	}

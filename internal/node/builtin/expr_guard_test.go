@@ -36,8 +36,10 @@ func numbers(n int) []any {
 	return out
 }
 
-// nestedLoops never ends in practice: 3000³ predicate calls.
-const nestedLoops = `count(payload, count(payload, count(payload, true) > 0) > 0)`
+// nestedLoops never ends in practice: 3000³ predicate calls. It must stay a
+// form expr's optimizer cannot shorten: since expr 1.18 "count(…) > 0" is
+// rewritten to any(…), which stops at the first match.
+const nestedLoops = `sum(payload, sum(payload, sum(payload, #)))`
 
 // TestEvalExprStopsAtTheDeadline: an evaluation that runs past its context
 // stops (its goroutine exits) instead of burning a core in the background,
@@ -61,6 +63,25 @@ func TestEvalExprStopsAtTheDeadline(t *testing.T) {
 				"the evaluation goroutine is gone soon after the deadline")
 		})
 	}
+}
+
+// TestNestedLoopsRunsLong: nestedLoops still runs past a deadline in plain
+// expr, so the tests that use it test the guard (an optimizer shortcut
+// would make them pass without one).
+func TestNestedLoopsRunsLong(t *testing.T) {
+	program, err := expr.Compile(nestedLoops, expr.AllowUndefinedVariables())
+	require.NoError(t, err)
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		_, _ = expr.Run(program, map[string]any{"payload": numbers(300)})
+	}()
+	select {
+	case <-done:
+		t.Fatal("nestedLoops finished: expr shortened it, pick another form")
+	case <-time.After(200 * time.Millisecond):
+	}
+	<-done // 300³: a few seconds at most
 }
 
 // TestEvalExprIsTrackedBySandbox: in a sandbox the evaluation goroutine is
@@ -124,6 +145,77 @@ func TestEvalExprSandboxBoundsData(t *testing.T) {
 			assert.Less(t, time.Since(start), 3*time.Second)
 			assert.Less(t, after.TotalAlloc-before.TotalAlloc, uint64(256<<20), "allocations stay bounded")
 		})
+	}
+}
+
+// exprBudgetCases are expressions expr's own VM stops with its memory
+// budget (conf.DefaultMemoryBudget), in every flow: the work "+" and the
+// builtins do (strings and arrays expr 1.18 charges) adds up past it on its
+// own. The guard replaces "+" and these builtins, so it must spend that
+// budget for them. payload is a 10 KiB string.
+var exprBudgetCases = map[string]string{
+	"concat doubling": `len(reduce(1..24, #acc + #acc, "x"))`,
+	"concat growth":   `len(reduce(1..200, #acc + payload, ""))`,
+	"repeat":          `len(map(1..20, repeat("x", 100000)))`,
+	"repeat once":     `len(repeat("ab", 600000))`,
+	"join":            `len(map(1..200, join(map(1..1000, "aaaaaaaaaa"))))`,
+	"replace":         `len(map(1..200, replace(repeat("a", 1000), "a", "bbbbbbbbbbb")))`,
+	"toJSON":          `len(map(1..200, toJSON(1..1000)))`,
+	"toBase64":        `let s = repeat("a", 30000); len(map(1..200, toBase64(s)))`,
+	"string":          `len(map(1..400, string(1..1000)))`,
+	"split":           `let s = repeat("a,", 10000); len(map(1..200, split(s, ",")))`,
+	"splitAfter":      `let s = repeat("a,", 10000); len(map(1..200, splitAfter(s, ",")))`,
+	"concat arrays":   `let a = 1..10000; len(map(1..200, concat(a, a)))`,
+	"flatten":         `let a = [1..10000]; len(map(1..200, flatten(a)))`,
+	"merge":           `let m = fromPairs(map(1..10000, [string(#), #])); len(map(1..200, merge(m, m)))`,
+}
+
+// TestEvalExprKeepsExprMemoryBudget: outside a sandbox, the guarded program
+// stops work plain expr stops with its memory budget: the guard spends a
+// budget of the same size for what it does in the VM's place (the VM's own
+// budget, which a function cannot see, still counts the rest).
+func TestEvalExprKeepsExprMemoryBudget(t *testing.T) {
+	kib10 := strings.Repeat("k", 10<<10)
+	for name, src := range exprBudgetCases {
+		t.Run(name, func(t *testing.T) {
+			plain, err := expr.Compile(src, expr.AllowUndefinedVariables(), expr.MaxNodes(DefaultExprMaxNodes))
+			require.NoError(t, err)
+			_, err = expr.Run(plain, map[string]any{"payload": kib10})
+			require.ErrorContains(t, err, "memory budget exceeded", "plain expr stops it (the case is valid)")
+
+			program, err := compileExpr(src)
+			require.NoError(t, err)
+			var before, after runtime.MemStats
+			runtime.ReadMemStats(&before)
+			_, err = evalExpr(context.Background(), program, types.NewMessage(kib10, types.DataTypeString))
+			runtime.ReadMemStats(&after)
+			require.ErrorContains(t, err, "memory budget exceeded")
+			assert.Less(t, after.TotalAlloc-before.TotalAlloc, uint64(256<<20), "allocations stay bounded")
+		})
+	}
+}
+
+// TestEvalExprAllowsWorkUnderExprMemoryBudget: work under the budget is not
+// refused, also when it calls a guarded builtin many times.
+func TestEvalExprAllowsWorkUnderExprMemoryBudget(t *testing.T) {
+	for src, want := range map[string]any{
+		`len(repeat("ab", 300000))`:                                600000,
+		`len(map(1..20, repeat("x", 10000)))`:                      20,
+		`len(reduce(1..15, #acc + #acc, "x"))`:                     32768,
+		`len(join(map(1..10000, "aaaaaaaaaa")))`:                   100000,
+		`len(map(1..20, join(map(1..1000, "aaaaaaaaaa"))))`:        20,
+		`len(map(1..1000, upper("abc") + lower("DEF")))`:           1000,
+		`len(merge({"a": 1}, {"b": 2}))`:                           2,
+		`let s = repeat("a,", 10000); len(split(s, ","))`:          10001,
+		`len(replace(repeat("a", 1000), "a", "bbbbbbbbbbb"))`:      11000,
+		`len(map(1..20, toJSON(1..1000)))`:                         20,
+		`let s = repeat("a", 30000); len(map(1..10, toBase64(s)))`: 10,
+	} {
+		program, err := compileExpr(src)
+		require.NoError(t, err, src)
+		got, err := evalExpr(context.Background(), program, types.NewMessage(nil, types.DataTypeAny))
+		require.NoError(t, err, src)
+		assert.Equal(t, want, got, src)
 	}
 }
 

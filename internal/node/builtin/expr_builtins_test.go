@@ -125,15 +125,16 @@ func TestEvalExprSandboxChargesDerivedData(t *testing.T) {
 		src    string
 		budget int64
 	}{
-		"upper":      {src: `let s = repeat("a", 999999); len(map(1..300, upper(s)))`},
-		"lower":      {src: `let s = repeat("A", 999999); len(map(1..300, lower(s)))`},
-		"split":      {src: `let s = repeat("a,", 60000); len(map(1..300, split(s, ",")))`},
-		"splitAfter": {src: `let s = repeat("a,", 60000); len(map(1..300, splitAfter(s, ",")))`},
+		"upper":      {src: `let s = repeat("a", 499999); len(map(1..300, upper(s)))`},
+		"lower":      {src: `let s = repeat("A", 499999); len(map(1..300, lower(s)))`},
+		"split":      {src: `let s = repeat("a,", 60000); len(map(1..300, split(s, ",")))`, budget: 1 << 20},
+		"splitAfter": {src: `let s = repeat("a,", 60000); len(map(1..300, splitAfter(s, ",")))`, budget: 1 << 20},
 		"fromBase64": {src: `len(map(1..2000, fromBase64(payload.b64)))`},
 		"fromJSON":   {src: `len(map(1..2000, fromJSON(payload.json)))`, budget: 1 << 20},
 		"keys":       {src: pairs + `len(map(1..300, keys(m)))`},
 		"values":     {src: pairs + `len(map(1..300, values(m)))`},
 		"toPairs":    {src: pairs + `len(map(1..300, toPairs(m)))`},
+		"merge":      {src: pairs + `len(map(1..300, merge(m, m)))`, budget: 2 << 20},
 		"uniq":       {src: `len(map(1..100, uniq(1..500)))`, budget: 64 << 10},
 	}
 	for name, c := range cases {
@@ -199,6 +200,10 @@ func TestGuardedBuiltinsKeepSemantics(t *testing.T) {
 		`len(toPairs(payload))`,
 		`keys(payload.a)`,
 		`len(uniq(1..300))`,
+		`merge({"a": 1, "b": 2}, {"b": 3}, payload)`,
+		`merge({"a": 1}, payload.a)`,
+		`merge({"a": 1})`,
+		`uniq(map(1..40, string(# % 20)))`,
 	}
 	for _, src := range exprs {
 		t.Run(src, func(t *testing.T) {
