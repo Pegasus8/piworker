@@ -96,19 +96,6 @@ type NodePropertyView struct {
 // omittedMarker is what a type whose documentation was left out carries.
 const omittedMarker = `,"documentationOmitted":true`
 
-// categoryOrder orders the categories as a flow reads: triggers first.
-func categoryOrder(c types.NodeCategory) int {
-	switch c {
-	case types.NodeCategoryInput:
-		return 0
-	case types.NodeCategoryProcessing:
-		return 1
-	case types.NodeCategoryOutput:
-		return 2
-	}
-	return 3
-}
-
 // listNodeTypes lists the registered types matching category and typ ("":
 // any), ordered by category and type, within maxNodeTypeListBytes: every
 // type's structure first, in order while it fits, then the documentation in
@@ -125,7 +112,7 @@ func listNodeTypes(reg NodeTypeLister, category, typ string) NodeTypeList {
 		}
 	}
 	slices.SortFunc(infos, func(a, b node.NodeTypeInfo) int {
-		return cmp.Or(cmp.Compare(categoryOrder(a.Category), categoryOrder(b.Category)), cmp.Compare(a.Type, b.Type))
+		return cmp.Or(cmp.Compare(node.CategoryOrder(a.Category), node.CategoryOrder(b.Category)), cmp.Compare(a.Type, b.Type))
 	})
 	list := NodeTypeList{Types: []NodeTypeView{}, Total: len(infos)}
 	// The wrapper, generously: {"types":[],"total":N,"truncated":true}.

@@ -1524,7 +1524,7 @@ Editor session only; none of these are on MCP ([design](docs/design/llm.md#6-res
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| GET | `/api/node-types` | List available node types (`category` filters by `input`, `processing` or `output`); each carries its `risk` (`safe`, `external`, `privileged`) and `riskCanRise` (a setting can raise an instance to privileged); `outputsFrom` names the list setting whose items are extra output ports (the LLM Classify categories, ADR-0040) |
+| GET | `/api/node-types` | List available node types, triggers first, then processing and output nodes, each by name (`category` filters by `input`, `processing` or `output`); each carries its `risk` (`safe`, `external`, `privileged`) and `riskCanRise` (a setting can raise an instance to privileged); `outputsFrom` names the list setting whose items are extra output ports (the LLM Classify categories, ADR-0040) |
 | GET | `/api/node-types/{type}` | One node type with its documentation and configuration schema |
 | POST | `/api/nodes/{type}/test` | Run one processing node once on a sample message (the editor's payload playground); nothing is deployed. LLM nodes call their provider for real and spend from the connection's daily limit, within 2 minutes (other nodes 10 s) and with an empty conversation memory |
 
