@@ -177,7 +177,9 @@ test('a new token is shown once, with client snippets for this host', async ({ p
   await dialog.getByLabel('Your password').fill('right-password')
   await dialog.getByRole('button', { name: 'Create token' }).click()
 
-  expect(last(requests, 'POST', '/agent/tokens')!.body).toEqual({
+  // The click returns before the request reaches the route (axios may send
+  // it a few ticks later), so the capture is polled, not read once.
+  await expect.poll(() => last(requests, 'POST', '/agent/tokens')?.body).toEqual({
     name: 'Claude Code laptop', scopes: ['call', 'read'], privileged: false, allTools: false,
     grants: [{ flowId: 'f1', triggerNodeId: 'n1', fingerprint: 'sha256:new' }], expiresInDays: 30, password: 'right-password'
   })
@@ -256,10 +258,12 @@ test('the approvals page reloads new requests as background requests', async ({ 
   await page.clock.runFor(10_500)
   await expect.poll(() => lists().length).toBeGreaterThan(before)
   expect(lists().at(-1)!.headers['x-piworker-background']).toBe('1')
-  // A refresh the admin asks for is activity.
+  // A refresh the admin asks for is activity. Background reloads may still
+  // arrive around the click, so the test waits for a list request without the
+  // header after it rather than reading the last one.
+  const clicked = lists().length
   await page.getByRole('button', { name: 'Refresh' }).click()
-  await expect.poll(() => lists().length).toBeGreaterThan(before + 1)
-  expect(lists().at(-1)!.headers['x-piworker-background']).toBeUndefined()
+  await expect.poll(() => lists().slice(clicked).filter(r => r.headers['x-piworker-background'] === undefined).length).toBe(1)
 })
 
 test('without published tools the token dialog says so', async ({ page }) => {

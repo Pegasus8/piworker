@@ -47,6 +47,9 @@ test('saved branches execute from the editor and errors remain inspectable after
  await expect.poll(async () => (await (await request.get(`/api/flows/${flowId}/runs`)).json()).data.runs[0]?.status, { timeout: 15000 }).toBe('error')
  await manual.getByRole('button', { name: 'Done' }).click()
  await page.getByRole('button', { name: 'Stop', exact: true }).click()
+ // The stop request leaves a few ticks after the click (axios sends after an
+ // asynchronous XSRF cookie read): reloading before it lands would abort it.
+ await expect(page.getByText('Stopped', { exact: true })).toBeVisible()
  await page.reload()
  await expect(page.getByText('Stopped', { exact: true })).toBeVisible()
  await page.getByRole('button', { name: /^Runs/ }).click()
