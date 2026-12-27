@@ -8,6 +8,7 @@ import { useShellStore } from '@/stores/shell'
 import { BACKUPS_POLL_MS, useBackupsStore } from '@/stores/backups'
 import { createVisibilityPoller, type Poller } from '@/lib/poller'
 import { messages as m } from '@/i18n'
+import { Dialog } from '@/components/ui'
 import LanguageSelect from '@/components/LanguageSelect.vue'
 import VariablesDialog from '@/components/VariablesDialog.vue'
 import SecretsDialog from '@/components/SecretsDialog.vue'
@@ -49,6 +50,16 @@ const pages = computed(() => [
   ...(auth.authEnabled ? [{ to: '/account', label: m.value.nav.account, icon: UserRound, active: route.path === '/account' }] : [])
 ])
 
+// Match Tailwind's md breakpoint. A modal drawer becomes ordinary inline navigation.
+const desktop = window.matchMedia('(min-width: 768px)')
+const mobile = ref(!desktop.matches)
+function updateLayout() {
+  shell.drawerOpen = false
+  mobile.value = !desktop.matches
+}
+onMounted(() => desktop.addEventListener('change', updateLayout))
+onUnmounted(() => desktop.removeEventListener('change', updateLayout))
+
 watch(() => route.fullPath, () => { shell.drawerOpen = false })
 
 // The backup status marks the Backups link when it needs attention (a
@@ -82,13 +93,12 @@ const item = 'flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm font-m
     <RouterLink to="/" class="flex items-center gap-2 font-bold"><Workflow class="h-6 w-6 text-primary" aria-hidden="true" />PiWorker</RouterLink>
     <span v-if="agentWaiting" class="ml-auto rounded-full bg-destructive px-2 text-xs font-semibold text-destructive-foreground" :aria-label="agentsLabel">{{ agentWaiting }}</span>
   </div>
-  <Transition name="fade">
-    <div v-if="shell.drawerOpen" class="fixed inset-0 z-40 bg-black/50 md:hidden" aria-hidden="true" @click="shell.drawerOpen = false" />
-  </Transition>
-
+  <component :is="mobile ? Dialog : 'div'"
+    v-bind="mobile ? { open: shell.drawerOpen, title: m.nav.main } : {}"
+    :class="mobile ? 'navigation-drawer m-0 h-dvh max-h-full w-64 rounded-none border-0 p-0' : 'contents'"
+    @update:open="shell.drawerOpen = $event">
   <nav id="app-navigation" :aria-label="m.nav.main"
-    class="fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r bg-card transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] md:static md:z-auto md:w-56 md:translate-x-0 lg:w-60"
-    :class="shell.drawerOpen ? 'translate-x-0' : '-translate-x-full'">
+    class="flex h-full w-full flex-col border-r bg-card md:w-56 lg:w-60">
     <div class="flex items-center gap-2 px-4 py-4">
       <RouterLink to="/" class="flex items-center gap-2 text-lg font-bold"><Workflow class="h-7 w-7 text-primary" aria-hidden="true" />PiWorker</RouterLink>
       <button class="ml-auto rounded-md p-2 hover:bg-accent md:hidden" :aria-label="m.nav.closeMenu" @click="shell.drawerOpen = false"><X class="h-4 w-4" /></button>
@@ -132,6 +142,7 @@ const item = 'flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm font-m
       </button>
     </div>
   </nav>
+  </component>
 
   <!-- The one copy of each global dialog (pages open them through the shell
        store, so element ids stay unique). -->
@@ -142,3 +153,8 @@ const item = 'flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm font-m
   <AIMemoryDialog v-model:open="shell.showAIMemory" />
   <StoresBackupDialog v-model:open="shell.showBackup" @changed="shell.secretsChanged++; shell.brokersChanged++" />
 </template>
+
+<style>
+.navigation-drawer:not([open]) { transform: translateX(-100%); }
+@starting-style { .navigation-drawer[open] { transform: translateX(-100%); } }
+</style>
