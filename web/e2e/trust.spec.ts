@@ -7,6 +7,7 @@ const pem = '-----BEGIN CERTIFICATE-----\nMIIB\n-----END CERTIFICATE-----\n'
 async function mockServer(page: Page, opts: { auth: boolean; tls?: object | null; ca?: boolean }) {
   await page.route('**/api/**', route => {
     const path = new URL(route.request().url()).pathname
+    if (path.endsWith('/node-types')) return route.fulfill({ json: { success: true, data: { nodeTypes: [] } } })
     if (path.endsWith('/auth/status')) return route.fulfill({ json: { success: true, data: { enabled: opts.auth, setupRequired: false } } })
     if (path.endsWith('/auth/session')) return route.fulfill({ status: 401, json: { success: false, error: 'Sign in to continue' } })
     if (path.endsWith('/tls')) return opts.tls ? route.fulfill({ json: { success: true, data: opts.tls } }) : route.fulfill({ status: 401, json: { success: false } })
@@ -21,10 +22,12 @@ test('the HTTP warning and the sign-in page lead to the trust page, usable signe
   await mockServer(page, { auth: true })
   await page.goto('/login')
   await expect(page.getByRole('link', { name: 'Trust this device' })).toBeVisible()
+  await expect(page).toHaveTitle('Account access · PiWorker')
   const warning = page.getByRole('note', { name: 'Unencrypted connection' })
   await warning.getByRole('link', { name: 'Set up HTTPS' }).click()
   await expect(page).toHaveURL(/\/trust$/)
   await expect(page.getByRole('heading', { name: 'Trust this device' })).toBeVisible()
+  await expect(page).toHaveTitle('Trust this device · PiWorker')
   await expect(warning).toBeVisible()
 
   const download = page.getByRole('link', { name: 'Download CA certificate' })

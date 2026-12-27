@@ -104,7 +104,8 @@ code works once and expires after 30 minutes; if it expired, restart PiWorker
 to get a new one.
 
 The interface is in English or Spanish. It follows your browser's language;
-change it at the bottom of the navigation or on the sign-in page.
+change it at the bottom of the navigation or on the sign-in page. The browser
+tab shows the current page in the language you choose.
 
 ## 4. Build your first flow
 
