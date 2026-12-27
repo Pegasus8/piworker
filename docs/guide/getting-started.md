@@ -106,6 +106,9 @@ to get a new one.
 The interface is in English or Spanish. It follows your browser's language;
 change it at the bottom of the navigation or on the sign-in page.
 
+On small screens, choose **Open navigation** to show the menu. Press **Esc**
+or choose **Close navigation** to return to the button that opened it.
+
 ## 4. Build your first flow
 
 The flow prints a message every five seconds. It needs nothing but PiWorker,
