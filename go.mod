@@ -5,7 +5,7 @@ go 1.27.4
 require (
 	filippo.io/age v1.4.0
 	github.com/BurntSushi/toml v1.6.0
-	github.com/anthropics/anthropic-sdk-go/v2 v2.17.0
+	github.com/anthropics/anthropic-sdk-go/v2 v2.27.0
 	github.com/eclipse/paho.mqtt.golang v1.5.2
 	github.com/expr-lang/expr v1.18.1
 	github.com/go-sql-driver/mysql v1.11.0
